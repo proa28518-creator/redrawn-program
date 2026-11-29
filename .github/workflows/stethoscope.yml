@@ -1,0 +1,145 @@
+# Stethoscope — fleet render (Remotion)
+#
+# ALL rendering for the stethoscope short runs here, never on the local
+# device. The job spec lives in stethoscope/fleet/job.json and is committed
+# with the project push, so a push IS the dispatch:
+#   mode "stills" -> one job renders the listed frames of `comp`
+#                    (entry = alternate bundle entry, e.g. src/looksheet.tsx)
+#   mode "frames" -> the range is split across up to 20 matrix jobs,
+#                    each rendering PNG frames at `scale`
+#   mode "draft"  -> same as frames (scale 0.5); frames return as artifacts
+#                    and are assembled + mixed with audio locally.
+# Frames/stills come back as artifacts; nothing is finalized on the fleet.
+
+name: Stethoscope — fleet render
+
+on:
+  push:
+    paths:
+      - 'stethoscope/**'
+      - '.github/workflows/stethoscope.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: stethoscope-fleet
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.spec.outputs.mode }}
+      comp: ${{ steps.spec.outputs.comp }}
+      entry: ${{ steps.spec.outputs.entry }}
+      frames: ${{ steps.spec.outputs.frames }}
+      scale: ${{ steps.spec.outputs.scale }}
+      chunks: ${{ steps.spec.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: spec
+        run: |
+          python3 - <<'PY'
+          import json, os
+          spec = json.load(open('stethoscope/fleet/job.json'))
+          mode = spec.get('mode', 'stills')
+          out = {
+              'mode': mode,
+              'comp': spec.get('comp', 'StethoscopeShort'),
+              'entry': spec.get('entry', ''),
+              'frames': spec.get('frames', '0'),
+              'scale': str(spec.get('scale', '1')),
+          }
+          chunks = []
+          if mode in ('frames', 'draft'):
+              start, end = map(int, spec.get('range', '0-29').split('-'))
+              n = min(int(spec.get('max_chunks', '20')), end - start + 1)
+              total = end - start + 1
+              base, rem = total // n, total % n
+              cur = start
+              for i in range(n):
+                  size = base + (1 if i < rem else 0)
+                  chunks.append({'index': i, 'start': cur, 'end': cur + size - 1})
+                  cur += size
+              print(f"{total} frames -> {n} chunks")
+          out['chunks'] = json.dumps(chunks)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              for k, v in out.items():
+                  f.write(f"{k}={v}\n")
+          print(out)
+          PY
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: stethoscope/package-lock.json
+      - name: Install dependencies
+        working-directory: stethoscope
+        run: npm ci --no-audit --no-fund
+      - name: Ensure Remotion headless browser
+        working-directory: stethoscope
+        run: npx remotion browser ensure
+      - name: Render stills (${{ needs.plan.outputs.comp }} @ ${{ needs.plan.outputs.frames }})
+        working-directory: stethoscope
+        env:
+          REMOTION_GL: swangle
+          REMOTION_TMP: ${{ github.workspace }}/.rtmp
+          COMP: ${{ needs.plan.outputs.comp }}
+          BRIDGE_ENTRY: ${{ needs.plan.outputs.entry }}
+          FRAMES: ${{ needs.plan.outputs.frames }}
+          STILLS_DIR: stills-out
+        run: node scripts/bridge-stills.mjs
+      - name: Upload stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ needs.plan.outputs.comp }}
+          path: stethoscope/stills-out
+          retention-days: 7
+
+  frames:
+    needs: plan
+    if: needs.plan.outputs.mode == 'frames' || needs.plan.outputs.mode == 'draft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: stethoscope/package-lock.json
+      - name: Install dependencies
+        working-directory: stethoscope
+        run: npm ci --no-audit --no-fund
+      - name: Ensure Remotion headless browser
+        working-directory: stethoscope
+        run: npx remotion browser ensure
+      - name: Render chunk ${{ matrix.chunk.index }} (frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }})
+        working-directory: stethoscope
+        env:
+          REMOTION_GL: swangle
+          REMOTION_TMP: ${{ github.workspace }}/.rtmp
+          COMP: ${{ needs.plan.outputs.comp }}
+          BRIDGE_ENTRY: ${{ needs.plan.outputs.entry }}
+          RANGE: ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+          SCALE: ${{ needs.plan.outputs.scale }}
+          OUT: frames-out
+        run: node scripts/fleet_frames.mjs
+      - name: Upload frames ${{ matrix.chunk.index }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.index }}
+          path: stethoscope/frames-out
+          retention-days: 7
