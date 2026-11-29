@@ -129,13 +129,13 @@ const take =(name: string, pos: V3, look: V3, fov: number, degrees: number, endP
 const CAMS: Record<number, Key[]>={
 [SH.roll]: take("roll",[2.85, 1.32, 1.1],[-0.55, 1.02, -2.95], 46, -4),
 [SH.paris]:take("paris",[-6.5,3.1,4.8],[0,0.9,-3.4],48,3, [5.5,3, 4.8], [0.35, 0.9, -3.4], B(2, "1816")),
-[SH.ears]: take("ears", [-1.9,1.78,5.3], [-1.85, 0.8, -3.2], 62, -3),
+[SH.ears]: take("ears", [-6.85, 1.45, -0.60], [-1.65, 1.51, -3.20], 56, 0),
  [SH.patient]:take("patient",[0.75, 1.32, -1.1], [0, 1.22, -3.25], 44, 3),
 [SH.refused]: take("refused", [0.5, 1.45, 0.7], [-0.35, 1.08, -2.9], 48, -3),
 [SH.memory]:take("memory",[992.7, 1.75, 5.9], [1002.2, 0.5,-1.2], 52,-3, [993.3, 1.68, 5.5], [1002.9, 0.52, -1.45],WIDE_EYES),
-[SH.sound]:take("sound",[1005.83,1.32, 3.94], [1002.24, 0.55, -1.48], 54, -3),
+[SH.sound]: take("sound", [1008.10, 1.24, -3.86], [1003.51, 0.56, -2.31], 48, 0),
 [SH.proof]: take("proof", [2.2, 1.4, 0.75],[-0.6, 1.03,-2.95], 48, -3, [2.05, 1.36, 0.3]),
-[SH.pocket]:take("pocket",[2000.02, 1.42, 2.15],[2000.02, 1.0, -0.98], 48, -3),
+[SH.pocket]: take("pocket", [2000.35, 1.44, 2.29], [2000.20, 1.04, -0.50], 48, 0),
   [SH.compare]:take("compare",[3999.6, 1.5, 2.3], [4000.05,0.95,-1.35], 48,-3,[4000.5, 1.46, 2.3],[4000.3, 0.95, -1.35], MATCH),
 [SH.book]:take("book",[4999.7, 1.5,2.1],[5000.05, 1.05, -1.1], 46, 3),
 [SH.spread]: take("spread", [-10.8, 2.4, 3.0], [0.3, 1.0, -3.05], 56, -3, [-10.2, 2.35, 2.9], [0.5, 1.0, -3.05]),
@@ -148,7 +148,7 @@ export const zoomBlurAt = (_f: number)=> 0;
 
 // ---------------- lens and painted light pools ----------------
 const patientEyes =add(PATIENT_POS, [0, 0.76, 0]);
-const childEar: V3= [1003.79, 0.62,-2.28];
+const childEar: V3 = [1003.51, 0.56, -2.31];
 export type Dof={ f: number; dur?:number;cInf:number;focus?: (f:number) =>V3};
 export const DOF: Dof[]= [
   { f: S0("roll"), cInf: 11, focus:() => PATIENT_CHEST },

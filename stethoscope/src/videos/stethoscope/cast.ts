@@ -584,15 +584,18 @@ export const posePatientLying = (out: Stage, cam: CamInfo, t: number, who: Who, 
  stand(out,cam, t, who, [bedX + 0.95, 0.78, BED_Z], { mode: "stand",still: true,noBlob: true, expr: "tired" });
   lastPlace(out).roll = (lastPlace(out).roll ?? 0) + Math.PI / 2;
 };
-export const poseEarBend = (out: Stage, cam: CamInfo, t: number, f: number, who: Who, bedX: number, leanK: number) =>{
-  // Bent double over the bed, front view: the lying patient's chest is at
-  // about bedX - 0.3; the doctor stands in the aisle just east of it and
-  // leans west (negative lean tips the head toward the bed's head end) until
- // his ear is down at the chest; sy drops the whole silhouette as he bends.
- stand(out, cam, t,who, [bedX + 0.17, 0, BED_Z + 1.18], {
-  still: true, lean: -58 * leanK, sy: 1 - 0.12* leanK,
-    ...exprMorph(f, [[0, "thinking"]]),
- });
+export const poseEarBend = (
+  out: Stage, cam: CamInfo, t: number, f: number,
+  who: Who, bedX: number, leanK: number
+) => {
+  const k = clamp01(leanK);
+  stand(out, cam, t, who, [bedX + 0.25, 0, -2.62], {
+    still: true,
+    tilt: 0,
+    lean: -70 * k, // bodyFront: negative tips the head to screen left
+    sy: 1 - 0.10 * k,
+    ...exprMorph(f, [[0, "thinking"]])
+  });
 };
 export const poseEarToChest = (out: Stage, cam: CamInfo, t:number, f:number,who: Who, at: V3,fLean: number, refused: boolean,
   exprSeq: FaceKeys = refused ? [[0,"neutral"], [CHECK, "sheepish"]] : [[0, "thinking"]]) => {
@@ -612,30 +615,105 @@ export const poseBeamListen = (out: Stage, cam: CamInfo, t:number, f:number, who
 profile(out,cam, t, who, at, dx, dz, {scale: 0.72, ...exprMorph(f, [[0, "neutral"], [WIDE_EYES, "awe",14]]) });
  lastPlace(out).sy =crouch;
 };
-export const poseRipple= (out: Stage, _cam: CamInfo, _t: number,f: number, from: V3 =PIN_POINT, to: V3 =CHILD_B)=>{
-  const { f0, f1}=RIPPLE;
-  if(f < f0 || f > f1 + 10) return;
-  const u =clamp01((f - f0)/Math.max(1, f1 - f0)),k = q(u, 32);
-  const mark =(v: number, lift: number, alpha: number) => {
-    const a = q(clamp01(alpha), 32), w = 0.23 + 0.1 * v;
-    if (!a) return;
-  out.fx.push({ key: `beamArc|${k}|${a}`, cw: 160, ch: 96, draw: p => {
-    p.g.save(); p.g.globalAlpha = a; fxRippleSeg(p,k); p.g.restore();
- }, x: from[0] +(to[0] - from[0])* v, y:0.56 + lift,
-  z:from[2]+(to[2]-from[2]) * v, w, h: w*0.6,mode:"soft", tint:lift? 0.5 : 1 });
- };
- mark(u,0, 1 - clamp01((f- f1)/11));
- mark(Math.min(0.55,u),0.3,0.42 * (1- clamp01((u - 0.55) / 0.22)));
+export const poseRipple = (
+  out: Stage, _cam: CamInfo, _t: number, f: number,
+  from: V3 = PIN_POINT, to: V3 = CHILD_B
+) => {
+  const { f0, f1 } = RIPPLE;
+  if (f < f0 || f >= f1 + 10) return;
+
+  const u = clamp01((f - f0) / Math.max(1, f1 - f0));
+  const fade = 1 - clamp01((f - f1) / 10);
+  for (let i = 2; i >= 0; --i) {
+    const v = u - i * 0.035;
+    if (v < 0) continue;
+    const k = q(v, 32);
+    const a = q(fade * (1 - 0.32 * i), 32);
+    if (!a) continue;
+    const w = 0.21 + 0.08 * v;
+    out.fx.push({
+      key: `beamArc|${k}|${a}`, cw: 160, ch: 96,
+      draw: p => {
+        p.g.save();
+        p.g.globalAlpha = a;
+        fxRippleSeg(p, k);
+        p.g.restore();
+      },
+      x: from[0] + (to[0] - from[0]) * v,
+      y: from[1] + (to[1] - from[1]) * v,
+      z: from[2] + (to[2] - from[2]) * v,
+      w, h: 0.6 * w, mode: "soft"
+    });
+  }
 };
 export const poseHeartbeatTap = (out: Stage, cam: CamInfo, t:number, f:number, who: Who, at: V3) =>{
  const n = f -TAP,armK= 0.2 + 0.35 * hit(n, 3, 0) - (n >=0 && n<=55 ? 0.26 *pulse(n% 24) : 0);
   stand(out, cam, t, who, at, { lean: 10, arm: "chest", armK, armRaw: true,
    ...exprMorph(f, [[0, "neutral"], [TAP - 2, "idea"], [JOY, "joy"]]) });
 };
-export const poseUnscrewPocket = (out: Stage, cam: CamInfo, t:number, f:number, who: Who, at: V3) => {
-const pocket = f>=POCKET -4;
-  stand(out, cam, t, who, at, { headTilt: 8, arm: pocket ?"chest" :"reach", armRaw: true,
-    armK: hit(f - (pocket? POCKET - 4 : TWIST - 14)) });
+export const poseUnscrewPocket = (
+  out: Stage, cam: CamInfo, t: number, f: number, who: Who, at: V3
+) => {
+  // BENCH_KEYS.restA in bench-local relation to BENCH_DOCTOR.
+  const joint: V3 = [at[0] - 0.65, 0.98, at[2] - 0.53];
+  const pocket: V3 = [at[0] + 0.16, 1.02, at[2] + 0.34];
+
+  // Work on the actor side of the bench. A point on the lens-to-joint
+  // ray reads as contact without putting Laennec's feet inside the bench.
+  const nx = cam.pos.x - at[0], nz = cam.pos.z - at[2];
+  const d2 = nx * nx + nz * nz;
+  const ray = d2 / Math.max(0.01,
+    (cam.pos.x - joint[0]) * nx + (cam.pos.z - joint[2]) * nz);
+  const grip: V3 = [
+    cam.pos.x + ray * (joint[0] - cam.pos.x),
+    cam.pos.y + ray * (joint[1] - cam.pos.y),
+    cam.pos.z + ray * (joint[2] - cam.pos.z)
+  ];
+  const dx = joint[0] - at[0], dz = joint[2] - at[2];
+  const spot = pullSpot(cam, grip, who, dx, dz);
+  const collect = smooth(clamp01((f - (POCKET - 8)) / 8));
+  if (collect < 1) {
+    const reach = clamp01(hit(f - (TWIST - 9), 8, 0)) * (1 - collect);
+    const n = f - TWIST;
+    const turn = n < 0 ? 0 : Math.sin(n * 0.62) * Math.exp(-n / 8);
+    profile(out, cam, t, who, spot.at, dx, dz, {
+      mode: "pull", hand: spot.hand, reach,
+      pose: (1.2 - 0.12 * Math.abs(turn)) * reach,
+      expr: "thinking"
+    });
+    // pullHand can clamp a requested handle height to the reachable arc.
+    // Correct the residual about the soles, leaving its forward offset alone.
+    const pl = lastPlace(out);
+    pl.sy = (grip[1] - pl.y) / Math.max(0.01, (975 - spot.hand[1]) * SU);
+  } else {
+    stand(out, cam, t, who, at, {
+      still: true, tilt: 0, headTilt: 6, arm: "chest", armRaw: true,
+      armK: 1 - 0.32 * smooth(clamp01((f - POCKET) / 10)),
+      expr: "content"
+    });
+  }
+
+  // Only the turning fingers are an insert; leave the wooden joint visible
+  // between them. Carry the grip to the coat and release on the pocket beat.
+  if (f < TWIST || f > POCKET + 2) return;
+  const twist = q(Math.sin((f - TWIST) * 0.62) *
+    Math.exp(-(f - TWIST) / 8) * (1 - collect), 16);
+  out.fx.push({
+    key: `benchGrip|${twist}`, cw: 120, ch: 100,
+    draw: p => {
+      const g = p.g;
+      g.save();
+      g.translate(60, 50);
+      g.rotate(0.38 * twist);
+      p.ell(-5, -10, 16, 7, "#ddad88", 2);
+      p.ell(5, 9, 14, 6, "#ddad88", 2);
+      g.restore();
+    },
+    x: joint[0] + (pocket[0] - joint[0]) * collect,
+    y: joint[1] + (pocket[1] - joint[1]) * collect,
+    z: joint[2] + (pocket[2] - joint[2]) * collect + 0.025,
+    w: 0.20, h: 1 / 6
+  });
 };
 export const poseMatchFinding = (out: Stage, cam: CamInfo, t:number, f:number, who: Who, at: V3) =>{
   flat(out, "lungSketch", 240,280, fxLungSketch, SKETCH_POINT, 0.38, -0.1);
@@ -702,15 +780,13 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
     out.fx.push({ key:"linen",cw: 240,ch: 160,draw: fxLinen, x,y: 1.05, z: -1.02, w: 0.42, h: 0.28 });
      break;
     }
-   case SH.ears:{
-      const leanKnear = clamp01(hit(f - EAR1, 14,0));
-     posePatientLying(out, cam, t, patWho(1), BED_X[1]);
-     posePatientLying(out, cam, t, patWho(2), BED_X[2]);
-     poseEarBend(out, cam,t, f, docWho(1), BED_X[1], leanKnear);
-     poseEarBend(out,cam, t, f, docWho(2),BED_X[2], 1);
-      bedPatient(0, true);
-      break;
-    }
+   case SH.ears: {
+  bedPatient(1, true);
+  bedPatient(2, true);
+  poseEarBend(out, cam, t, f, docWho(1), BED_X[1], clamp01(hit(f - EAR1, 14, 0)));
+  poseEarBend(out, cam, t, f, docWho(2), BED_X[2], 1);
+  break;
+}
     case SH.patient: {
      stand(out, cam, t, C.patient, PATIENT_POS, {
       mode: "sit", arm: "chest", armK: hit(f - PRESS), armRaw: true,
@@ -731,16 +807,30 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
      break;
     }
     case SH.sound: {
-      // Side view along the beam's south side: the scratcher works the beam
-      // mid-frame, the listener kneels at the beam's east end with his ear
-      // down at the end grain, and the ripple runs the beam between them.
-      const pinAt: V3 =[1001.0, BEAM_Y +0.02, -0.66];
-  const earAt: V3 = [1003.79,0, -2.30];
-      poseRipple(out, cam, t, f, pinAt, earAt);
-    posePinScratch(out,cam,t, f, kidWho(0), [1001.30, 0, -0.20], -0.55, -0.83, pinAt);
-    poseBeamListen(out,cam,t, f,kidWho(1), earAt,-0.85, 0.53, 0.66);
-      break;
-    }
+  const ear: V3 = [1003.51, 0.56, -2.31];
+  posePinScratch(out, cam, t, f, kidWho(0), CHILD_A,
+    PIN_POINT[0] - CHILD_A[0], PIN_POINT[2] - CHILD_A[2], PIN_POINT);
+  lastPlace(out).sy = 0.75;
+
+  // Face across the end grain, not along the beam. Intersect the
+  // camera-to-ear ray with the listener card to get its contact in metres.
+  const dx = ear[0] - CHILD_B[0], dz = ear[2] - CHILD_B[2];
+  poseBeamListen(out, cam, t, f, kidWho(1), CHILD_B, dx, dz);
+  const pl = lastPlace(out);
+  const cx = cam.pos.x - pl.x, cz = cam.pos.z - pl.z;
+  const d = Math.hypot(cx, cz) || 1;
+  const nx = cx / d, nz = cz / d;
+  const ray = d / Math.max(0.01, d - dx * nx - dz * nz);
+  const side = ray * (dx * nz - dz * nx);
+  const up = cam.pos.y + ray * (ear[1] - cam.pos.y) - pl.y;
+  // Rotate about the planted soles. sy is applied before mesh roll.
+  const earHeight = 1.52 * 0.72;
+  pl.sy = Math.hypot(side, up) / earHeight;
+  pl.roll = -Math.atan2(side, up);
+
+  poseRipple(out, cam, t, f, PIN_POINT, ear);
+  break;
+}
     case SH.proof: {
     poseHeartbeatTap(out, cam, t,f, C.laennec, LAENNEC_BEDSIDE);
      stand(out, cam, t, C.patient, PATIENT_POS, {
