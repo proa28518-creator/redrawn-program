@@ -188,7 +188,7 @@ jobs:
         working-directory: stethoscope
         run: npm ci --no-audit --no-fund
       - name: Install Python image libs (fx_diff)
-        run: python3 -m pip install --quiet pillow numpy
+        run: sudo python3 -m pip install --break-system-packages --quiet pillow numpy
       - name: Ensure Remotion headless browser
         working-directory: stethoscope
         run: npx remotion browser ensure
