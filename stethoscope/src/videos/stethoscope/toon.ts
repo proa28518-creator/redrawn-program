@@ -23,7 +23,7 @@ export type Outfit = {
   sash?: string; sword?: boolean; moustache?: string; skin?: string; head?: number; cap?: string; hair?: string; dress?: string;
   build?: Build;
   /** palace cast: plume colour on a "helm", batik dots on a "blangkon", hairdo on "hair", a spear instead of a rifle */
-  plume?: string; batik?: string; hairdo?: "braid" | "bun"; spear?: boolean; beard?: string;
+  plume?: string; batik?: string; hairdo?: "braid" | "bun" | "long"; spear?: boolean; beard?: string;
   /** Javanese dress: a batik wrap (jarik) over the legs (knee length when short), a beskap jacket (diagonal button
    *  line, stand collar), a keris tucked in the sash */
   jarik?: string; jarikShort?: boolean; beskap?: boolean; keris?: boolean;
@@ -917,6 +917,12 @@ const hatBehind = (p: Pen, o: Outfit, H: Blob, cx: number, hc: number, light: nu
     p.inkRing(k, ow * 0.85, thick);
   }
   if (o.hat === "hair" && o.hairdo === "braid" && side) braid(p, o.hair!, cx - 0.8 * H.a, hc + 0.4 * H.b, 2.0 * H.b, u, light, thick, ow);
+  if (o.hat === "hair" && o.hairdo === "long") {
+    const col = o.hair!, dx = side ? -0.12 * H.a : 0;
+    const k = blobPts(cx + dx, hc + 0.52 * H.b, { ...H, a: H.a * 1.16, b: H.b * 1.78, asym: 0, egg: 0.06, seed: H.seed + 5 });
+    p.shadedFill(k, col, mul(col, SH_FELT), light, H.a * 1.16);
+    p.inkRing(k, ow * 0.85, thick);
+  }
   if (o.hat === "hijab" && side) { // the drape: falls behind the head onto the shoulders (front view: drawn before the hands)
     const col = o.cap ?? "#1f2f5a", dx = side ? -0.12 * H.a : 0;
     const k = blobPts(cx + dx, hc + 0.42 * H.b, { ...H, a: H.a * 1.24, b: H.b * 1.42, asym: 0, egg: -0.1, seed: H.seed + 5 });
@@ -1414,7 +1420,7 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts) => {
   const sway = mode === "march" ? 1.6 * Math.sin(two * phase) : mode === "stroll" ? 1.0 * Math.sin(two * phase) : 0;
   const A = tilt + sway + (opts.lean ?? 0);
   p.rot = A || hipX ? [rad(A), 300, hipY, hipX, 0] : null;
-  const dress = !!o.dress && mode !== "sit" && mode !== "fall";
+  const dress = !!o.dress && mode !== "fall";
   const T: Blob = { a: ((Bd.tw / 2) * W) / 1.06, b: 0.5 * (torsoBot - (chin - 0.25 * HH)), nTop: 2.2, nBot: 2.6, egg: o.build === "stout" ? 0.17 : 0.12,
     asym: 0.04 * facing, rot: 0, noise: 0.006, seed: seed + 7 };
   const tcx = 300 + 3 * u * facing, tcy = torsoBot - T.b, tp = blobPts(tcx, tcy, T);

@@ -579,15 +579,15 @@ export const poseEarToChest = (out: Stage, cam: CamInfo, t:number, f:number,who:
   clamp01(keys((f-CHECK + 2) / 5, [[-20, 0], [0,1]]))) : keys(f, [[fLean - 20, 0], [fLean- 4,26]]);
   stand(out, cam,t, who, at, { lean, headTilt:7,...exprMorph(f, exprSeq) });
 };
-export const posePinScratch = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3)=> {
- profile(out,cam, t, who,at,-1,0, { scale: 0.72,reach: 0.4 + 0.55 * hit(f -PIN, 4,0.08) });
+export const posePinScratch = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0)=> {
+ profile(out,cam, t, who,at,dx,dz, { scale: 0.72,reach: 0.4 + 0.55 * hit(f -PIN, 4,0.08) });
   if (f< PIN)return;
 const k = q(((f - PIN) %9) / 9, 9);
  out.fx.push({ key: `pinHand|${k}`, cw: 300,ch: 300, draw: p => fxPinHand(p, k),
   x: PIN_POINT[0], y: PIN_POINT[1], z: PIN_POINT[2], w: 0.32, h: 0.32 });
 };
-export const poseBeamListen = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3)=> {
- profile(out,cam, t, who, at, -1, 0, {scale: 0.72, ...exprMorph(f, [[0, "neutral"], [WIDE_EYES, "awe",14]]) });
+export const poseBeamListen = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0)=> {
+ profile(out,cam, t, who, at, dx, dz, {scale: 0.72, ...exprMorph(f, [[0, "neutral"], [WIDE_EYES, "awe",14]]) });
   lastPlace(out).sy = 0.8;
 };
 export const poseRipple= (out: Stage, _cam: CamInfo, _t: number,f: number) =>{
@@ -703,14 +703,14 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
      break;
     }
     case SH.memory:{
-    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A);
-    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B);
+    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A, 0.83, -0.55);
+    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B, -0.83, 0.55);
      break;
     }
     case SH.sound: {
      poseRipple(out, cam,t, f);
-    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A);
-    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B);
+    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A, 0.83, -0.55);
+    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B, -0.83, 0.55);
      break;
     }
     case SH.proof: {

@@ -17,7 +17,7 @@ export const LAENNEC: Outfit = {
 export const LAENNEC_OLD: Outfit = { ...LAENNEC, hair: "#a49a8c", skin: "#f2d3a7", build: "adult" };
 /** the young patient: a cream nightdress, long brown hair, pale */
 export const PATIENT: Outfit = {
-  jacket: "#e6dcc2", pants: "#e6dcc2", boots: "#17130f", hat: "hair", hair: "#4a2c16", hairTop: 0.34,
+  jacket: "#e6dcc2", pants: "#e6dcc2", boots: "#17130f", hat: "hair", hair: "#4a2c16", hairTop: 0.34, hairdo: "long",
   dress: "#e9dfc6", skin: "#f4d7b0",
 };
 /** the nephew: a young man in a dark blue-grey coat */

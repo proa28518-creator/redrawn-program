@@ -212,7 +212,7 @@ else TONE.uPool.value.set(0, 0, 0, 0);
       P.book.position.lerpVectors(V(x - 0.55,y -0.18, z + 0.05), V(x, y + 0.024, z),u);
   P.book.rotation.y = -0.2+ 0.3 * u;
     }
-   const { f0,f1 } = GOLD_TUBE, k = id === SH.legacy ? Math.min(clamp01((f -f0) / 15),clamp01((f1 + 30 - f) / 30)) : 0;
+   const { f0,f1 } = GOLD_TUBE, k = id === SH.legacy ? Math.min(clamp01((f - LOWER) / Math.max(1, f0 - LOWER)), clamp01((f1 + 30 - f) / 30)) : 0;
     lam("stHeroWood", () => ({ color: "#a5763e" })).color.copy(this.woodBase).lerp(this.gold, 0.4 * k);
     // ---- cast + effects----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);

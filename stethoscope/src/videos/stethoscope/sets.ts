@@ -234,11 +234,19 @@ const buildCourt = (parent: THREE.Group) => {
   box(parent, M.stone(), ...L(-12.6, 3.0, -3), 0.6, 6.0, 13, { solid: "wall" });
   box(parent, M.stone(), ...L(12.6, 3.0, -3), 0.6, 6.0, 13, { solid: "wall" });
   // THE BEAM: 8.4 m of oak on two trestles, top at BEAM_Y
-  box(parent, M.beamWood(), ...L(0, BEAM_Y - 0.09, 0), 8.4, 0.18, 0.26, { solid: "beam" });
+  const ry = 0.583, c = Math.cos(ry), s = Math.sin(ry);
+  const onBeam = (x: number, y: number) => L(x * c, y, -x * s);
+  box(parent, M.beamWood(), ...onBeam(0, BEAM_Y - 0.09), 8.4, 0.18, 0.26, { ry });
   for (const tx of [-2.9, 2.9]) {
-    box(parent, M.darkWood(), ...L(tx, 0.22, 0), 0.9, 0.07, 0.5);
-    const legL = box(parent, M.darkWood(), ...L(tx - 0.18, 0.22, 0), 0.09, 0.5, 0.09); legL.rotation.z = 0.22;
-    const legR = box(parent, M.darkWood(), ...L(tx + 0.18, 0.22, 0), 0.09, 0.5, 0.09); legR.rotation.z = -0.22;
+    box(parent, M.darkWood(), ...onBeam(tx, 0.22), 0.9, 0.07, 0.5, { ry });
+    const legL = box(parent, M.darkWood(), ...onBeam(tx - 0.18, 0.22), 0.09, 0.5, 0.09);
+    legL.rotation.set(0, ry, 0.22);
+    const legR = box(parent, M.darkWood(), ...onBeam(tx + 0.18, 0.22), 0.09, 0.5, 0.09);
+    legR.rotation.set(0, ry, -0.22);
+  }
+  for (const x of [-2.8, 0, 2.8]) {
+    const [cx, , cz] = onBeam(x, 0);
+    addSolid([cx - 1.45, 0, cz - 0.35], [cx + 1.45, BEAM_Y, cz + 0.35], "box", "beam");
   }
   // dressing: a stone bench, a bucket, spare planks, a low wall block
   box(parent, M.stone(), ...L(-6.4, 0.28, -3.4), 2.2, 0.14, 0.55, { solid: "benchStone" });
@@ -535,4 +543,7 @@ const addRoomBodyBump = (parent: THREE.Group) =>{
     const mound=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),cloth);
  mound.position.set(...L(x,y,-1.9)); mound.scale.set(sx,sy,sz); mound.castShadow=true; mound.receiveShadow=true; parent.add(mound);
   }
+  // pale coverlet fold under COVERLET_POINT: the tube rests isolated on it (V2 s15)
+  const fold = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 20), lam('stCoverletFold', () => ({ color: '#e6dcc2' })));
+  fold.position.set(...L(0.05, 0.74, -1.55)); fold.scale.set(1.5, 0.28, 0.95); fold.castShadow = true; fold.receiveShadow = true; parent.add(fold);
 };
