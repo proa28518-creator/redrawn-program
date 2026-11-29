@@ -15,7 +15,7 @@ import { groundAt } from "./solids";
 import { SH, SHOTS, ROLL, BORE, CHEST1, EAR1, PRESS, CHECK, MEMORY, PIN, WIDE_EYES, RIPPLE0, RIPPLE1,
   LISTEN, TAP, JOY, ASSEMBLED, TWIST, POCKET, MATCH, PLACE_BOOK, SPREAD, COUGH, DYING, GUIDE, HEARD, GAZE, LOWER, GOLD0,
   RIPPLE } from "./story";
-import { BED_X, BED_Z, bedsideAt, chestAt, PATIENT_POS, LAENNEC_BEDSIDE, CHILD_A, CHILD_B, PIN_POINT,
+import {BED_X, BED_Z, BEAM_Y,bedsideAt, chestAt, PATIENT_POS, LAENNEC_BEDSIDE, CHILD_A, CHILD_B, PIN_POINT,
   BENCH_DOCTOR, DISSECT_DOCTOR, SKETCH_POINT, SPECIMEN_POINT, BINDER_POS, ROOM_BED, NEPHEW_POS } from "./layout";
 /** a mark between -0.5 and 0.3 m is relative to the ground under it (feet ON the floor, step or kerb); higher or deep
  *  underground (the tunnel) = absolute */
@@ -576,6 +576,24 @@ export const poseEarListen = (out: Stage, cam: CamInfo, t: number, f: number, wh
   profile(out, cam, t, who, at, 1, 0, { reach: 0.85 * leanK, squash: 0.38 * leanK, ...exprMorph(f, exprSeq) });
   lastPlace(out).roll = (lastPlace(out).roll ?? 0) - 0.04 * leanK;
 };
+export const posePatientLying = (out: Stage, cam: CamInfo, t: number, who: Who, bedX: number) => {
+  // Lying along the bed: stand() draws the upright card; a quarter-turn roll
+  // on the placed card lays the figure along the bed— feet at the footboard
+  // (+x end), head toward -x onto the pillow. y sits just above the mattress
+  // top (0.63) so the mattress edge tucks the figure's lower edge.
+ stand(out,cam, t, who, [bedX + 0.95, 0.78, BED_Z], { mode: "stand",still: true,noBlob: true, expr: "tired" });
+  lastPlace(out).roll = (lastPlace(out).roll ?? 0) + Math.PI / 2;
+};
+export const poseEarBend = (out: Stage, cam: CamInfo, t: number, f: number, who: Who, bedX: number, leanK: number) =>{
+  // Bent double over the bed, front view: the lying patient's chest is at
+  // about bedX - 0.3; the doctor stands in the aisle just east of it and
+  // leans west (negative lean tips the head toward the bed's head end) until
+ // his ear is down at the chest; sy drops the whole silhouette as he bends.
+ stand(out, cam, t,who, [bedX + 0.17, 0, BED_Z + 1.18], {
+  still: true, lean: -58 * leanK, sy: 1 - 0.12* leanK,
+    ...exprMorph(f, [[0, "thinking"]]),
+ });
+};
 export const poseEarToChest = (out: Stage, cam: CamInfo, t:number, f:number,who: Who, at: V3,fLean: number, refused: boolean,
   exprSeq: FaceKeys = refused ? [[0,"neutral"], [CHECK, "sheepish"]] : [[0, "thinking"]]) => {
   // Stretch the checked gesture's clock andsuppress the overshoot: a pause, not a flinch.
@@ -583,31 +601,31 @@ export const poseEarToChest = (out: Stage, cam: CamInfo, t:number, f:number,who:
   clamp01(keys((f-CHECK + 2) / 5, [[-20, 0], [0,1]]))) : keys(f, [[fLean - 20, 0], [fLean- 4,26]]);
   stand(out, cam,t, who, at, { lean, headTilt:7,...exprMorph(f, exprSeq) });
 };
-export const posePinScratch = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0)=> {
- profile(out,cam, t, who,at,dx,dz, { scale: 0.72,reach: 0.4 + 0.55 * hit(f -PIN, 4,0.08) });
+export const posePinScratch = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0, pinAt: V3 =PIN_POINT)=> {
+profile(out,cam, t, who,at,dx,dz, { scale: 0.72,reach:0.4 +0.55 *hit(f -PIN,4,0.08) });
   if (f< PIN)return;
-const k = q(((f - PIN) %9) / 9, 9);
- out.fx.push({ key: `pinHand|${k}`, cw: 300,ch: 300, draw: p => fxPinHand(p, k),
-  x: PIN_POINT[0], y: PIN_POINT[1], z: PIN_POINT[2], w: 0.32, h: 0.32 });
+const k = q(((f - PIN)%9) / 9, 9);
+ out.fx.push({key:`pinHand|${k}`, cw: 300,ch: 300,draw: p=> fxPinHand(p, k),
+  x:pinAt[0], y: pinAt[1], z: pinAt[2], w: 0.32, h: 0.32});
 };
-export const poseBeamListen = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0)=> {
- profile(out,cam, t, who, at, dx, dz, {scale: 0.72, ...exprMorph(f, [[0, "neutral"], [WIDE_EYES, "awe",14]]) });
-  lastPlace(out).sy = 0.8;
+export const poseBeamListen = (out: Stage, cam: CamInfo, t:number, f:number, who:Who,at: V3, dx = -1,dz =0, crouch = 0.8)=> {
+profile(out,cam, t, who, at, dx, dz, {scale: 0.72, ...exprMorph(f, [[0, "neutral"], [WIDE_EYES, "awe",14]]) });
+ lastPlace(out).sy =crouch;
 };
-export const poseRipple= (out: Stage, _cam: CamInfo, _t: number,f: number) =>{
-  const { f0, f1 }= RIPPLE;
+export const poseRipple= (out: Stage, _cam: CamInfo, _t: number,f: number, from: V3 =PIN_POINT, to: V3 =CHILD_B)=>{
+  const { f0, f1}=RIPPLE;
   if(f < f0 || f > f1 + 10) return;
-  const u= clamp01((f - f0) /Math.max(1, f1 - f0)),k = q(u, 32);
+  const u =clamp01((f - f0)/Math.max(1, f1 - f0)),k = q(u, 32);
   const mark =(v: number, lift: number, alpha: number) => {
     const a = q(clamp01(alpha), 32), w = 0.23 + 0.1 * v;
     if (!a) return;
-   out.fx.push({ key: `beamArc|${k}|${a}`, cw: 160, ch: 96, draw: p => {
-     p.g.save(); p.g.globalAlpha = a; fxRippleSeg(p, k); p.g.restore();
- }, x: PIN_POINT[0] +(CHILD_B[0] - PIN_POINT[0]) * v, y:0.56 + lift,
-   z: PIN_POINT[2] +(CHILD_B[2]-PIN_POINT[2]) * v, w, h: w *0.6, mode: "soft", tint: lift? 0.5 : 1 });
-  };
- mark(u,0, 1 - clamp01((f- f1) /11));
- mark(Math.min(0.55, u),0.3, 0.42 * (1- clamp01((u - 0.55) / 0.22)));
+  out.fx.push({ key: `beamArc|${k}|${a}`, cw: 160, ch: 96, draw: p => {
+    p.g.save(); p.g.globalAlpha = a; fxRippleSeg(p,k); p.g.restore();
+ }, x: from[0] +(to[0] - from[0])* v, y:0.56 + lift,
+  z:from[2]+(to[2]-from[2]) * v, w, h: w*0.6,mode:"soft", tint:lift? 0.5 : 1 });
+ };
+ mark(u,0, 1 - clamp01((f- f1)/11));
+ mark(Math.min(0.55,u),0.3,0.42 * (1- clamp01((u - 0.55) / 0.22)));
 };
 export const poseHeartbeatTap = (out: Stage, cam: CamInfo, t:number, f:number, who: Who, at: V3) =>{
  const n = f -TAP,armK= 0.2 + 0.35 * hit(n, 3, 0) - (n >=0 && n<=55 ? 0.26 *pulse(n% 24) : 0);
@@ -684,12 +702,12 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
     out.fx.push({ key:"linen",cw: 240,ch: 160,draw: fxLinen, x,y: 1.05, z: -1.02, w: 0.42, h: 0.28 });
      break;
     }
-    case SH.ears:{
-      const leanKnear = clamp01(hit(f - EAR1, 14, 0));
-      poseEarListen(out, cam, t, f, docWho(1), [BED_X[1] - 0.5, 0, BED_Z + 0.58], leanKnear, [[0, "thinking"]]);
-      poseEarListen(out, cam, t, f, docWho(3), [BED_X[3] - 0.5, 0, BED_Z + 0.58], 1, [[0, "thinking"]]);
-      bedPatient(1, false);
-      bedPatient(3, false);
+   case SH.ears:{
+      const leanKnear = clamp01(hit(f - EAR1, 14,0));
+     posePatientLying(out, cam, t, patWho(1), BED_X[1]);
+     posePatientLying(out, cam, t, patWho(2), BED_X[2]);
+     poseEarBend(out, cam,t, f, docWho(1), BED_X[1], leanKnear);
+     poseEarBend(out,cam, t, f, docWho(2),BED_X[2], 1);
       bedPatient(0, true);
       break;
     }
@@ -713,10 +731,15 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
      break;
     }
     case SH.sound: {
-     poseRipple(out, cam,t, f);
-    posePinScratch(out,cam, t, f, kidWho(0), [CHILD_A[0] + 0.30, 0, CHILD_A[2] + 0.46], 0.83, -0.55);
-    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B, -0.83, 0.55);
-     break;
+      // Side view along the beam's south side: the scratcher works the beam
+      // mid-frame, the listener kneels at the beam's east end with his ear
+      // down at the end grain, and the ripple runs the beam between them.
+      const pinAt: V3 =[1001.0, BEAM_Y +0.02, -0.66];
+  const earAt: V3 = [1003.79,0, -2.30];
+      poseRipple(out, cam, t, f, pinAt, earAt);
+    posePinScratch(out,cam,t, f, kidWho(0), [1001.30, 0, -0.20], -0.55, -0.83, pinAt);
+    poseBeamListen(out,cam,t, f,kidWho(1), earAt,-0.85, 0.53, 0.66);
+      break;
     }
     case SH.proof: {
     poseHeartbeatTap(out, cam, t,f, C.laennec, LAENNEC_BEDSIDE);
