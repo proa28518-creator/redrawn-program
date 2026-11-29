@@ -1,1 +1,1 @@
-{"comp":"StethoscopeShort","entry":"src/index.ts","frames":"66,194,330,443,543,729,897,1003,1113,1240,1362,1510,1681,1766,1870","max_chunks":"20","mode":"draft","name":"DraftRedispatch1","ranges":["98-195","392-489","588-685","882-979","1078-1175","1274-1370","1565-1661","1662-1758"],"scale":"0.5","splits":{"1078-1175":3,"588-685":3,"882-979":3,"98-195":3}}
+{"comp":"StethoscopeShort","entry":"src/index.ts","mode":"fxgate","name":"FxGate"}
