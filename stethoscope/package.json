@@ -1,1 +1,28 @@
-ewogICJkZXBlbmRlbmNpZXMiOiB7CiAgICAiQHJlYWN0LXRocmVlL2ZpYmVyIjogIl45LjAuMCIsCiAgICAiQHJlYWN0LXRocmVlL3Bvc3Rwcm9jZXNzaW5nIjogIjMuMC40IiwKICAgICJAcmVtb3Rpb24vY2xpIjogIl40LjAuMCIsCiAgICAiQHJlbW90aW9uL3RocmVlIjogIl40LjAuMCIsCiAgICAicG9zdHByb2Nlc3NpbmciOiAiNi4zNi42IiwKICAgICJyZWFjdCI6ICJeMTkuMC4wIiwKICAgICJyZWFjdC1kb20iOiAiXjE5LjAuMCIsCiAgICAicmVtb3Rpb24iOiAiXjQuMC4wIiwKICAgICJ0aHJlZSI6ICIwLjE3MC4wIgogIH0sCiAgImRlc2NyaXB0aW9uIjogIkNhcnRvb24gM0Qgc3Rvcnkgc2hvcnQgXHUyMDE0IExhZW5uZWMgYW5kIHRoZSBmaXJzdCBzdGV0aG9zY29wZSAocmFpbCB0ZW1wbGF0ZSwgaW5rLXBhaW50ZWQgbG9vaykuIiwKICAiZGV2RGVwZW5kZW5jaWVzIjogewogICAgIkB0eXBlcy9yZWFjdCI6ICJeMTkuMC4wIiwKICAgICJAdHlwZXMvcmVhY3QtZG9tIjogIl4xOS4wLjAiLAogICAgIkB0eXBlcy90aHJlZSI6ICIwLjE3MC4wIiwKICAgICJ0eXBlc2NyaXB0IjogIl41LjYuMyIKICB9LAogICJuYW1lIjogInN0ZXRob3Njb3BlLXNob3J0IiwKICAicHJpdmF0ZSI6IHRydWUsCiAgInNjcmlwdHMiOiB7CiAgICAicmVuZGVyLWRyYWZ0IjogIm5vZGUgc2NyaXB0cy9yZW5kZXJfZHJhZnQubWpzIiwKICAgICJyZW5kZXItZmluYWwiOiAibm9kZSBzY3JpcHRzL3JlbmRlcl9maW5hbC5tanMiLAogICAgInN0YXJ0IjogInJlbW90aW9uIHN0dWRpbyIKICB9LAogICJ2ZXJzaW9uIjogIjEuMC4wIgp9
+{
+  "dependencies": {
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/postprocessing": "3.0.4",
+    "@remotion/cli": "^4.0.0",
+    "@remotion/three": "^4.0.0",
+    "postprocessing": "6.36.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0",
+    "three": "0.170.0"
+  },
+  "description": "Cartoon 3D story short \u2014 Laennec and the first stethoscope (rail template, ink-painted look).",
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.170.0",
+    "typescript": "^5.6.3"
+  },
+  "name": "stethoscope-short",
+  "private": true,
+  "scripts": {
+    "render-draft": "node scripts/render_draft.mjs",
+    "render-final": "node scripts/render_final.mjs",
+    "start": "remotion studio"
+  },
+  "version": "1.0.0"
+}
