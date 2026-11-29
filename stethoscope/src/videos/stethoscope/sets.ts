@@ -392,6 +392,10 @@ export const buildSets = (root: THREE.Object3D, _kit: Kit, _rays: Ray[]): Parts 
   buildBench(groups.bench, lampMats);
   buildDesk(groups.desk, lampMats);
   buildRoom(groups.room, lampMats);
+  buildDissection(groups.dissection, lampMats);
+  buildBindery(groups.bindery, lampMats);
+  addRoofSilhouettes(groups.ward);
+  addRoomBodyBump(groups.room);
   // hero pieces, parked at their home marks until world.ts poses them
   const tubeWood = buildTubeMesh(M.heroWood());
   tubeWood.position.set(BENCH_TOP[0] + 0.45, BENCH_TOP[1], BENCH_TOP[2]);
@@ -413,4 +417,122 @@ export const buildSets = (root: THREE.Object3D, _kit: Kit, _rays: Ray[]): Parts 
   book.rotation.y = -0.2;
   groups.desk.add(book);
   return { groups, lampMats, tubeWood, tubePaper, tubeHalves: [halfA, halfB], book };
+};
+
+// ---------------- V2 sets extension (Astra task 3) ----------------
+const buildDissection = (parent: THREE.Group, lampMats:THREE.MeshBasicMaterial[]) => {
+  const [ox,,oz] =SET_O.dissection;
+ const L = (x: number, y: number, z: number): V3=> [ox+x,y,oz+z];
+ const B = (m: THREE.Material,x: number,y: number,z: number,w: number,h: number,d: number,o: BoxOpts = {}) => box(parent,m,...L(x,y,z),w,h,d,o);
+ const C = (m: THREE.Material,x: number,y: number,z: number,a: number,b: number,h: number) => cyl(parent,m,...L(x,y,z),a,b,h);
+ const quiet = {shadow:false};
+  const pale = lam('stAsh', () => ({color:'#aea696',map:planksHD()}));
+  const plaster = lam('stColdPlaster', () => ({color:'#c6c9c8',map:stoneHD()}));
+ floor(parent,M.stone(),ox,oz,16,12);
+  B(plaster,0,2.3,-4,16,4.6,.24,{solid:'wall'});
+  for (const x of [-7.88,7.88]) B(plaster,x,2.3,1,.24,4.6,9.76,{solid:'wall'});
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.8),new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.65,1.9)}));
+  pane.position.set(...L(-.8,2.55,-3.86)); parent.add(pane);
+  for (const x of [-1.65,-.8,.05]) B(pale,x,2.55,-3.82,.065,2.85,.055,quiet);
+  for (const y of [1.15,2.1,3,3.95])B(pale,-.8,y,-3.78,1.8,.065,.07,quiet);
+  B(pale,0,.96,-1.55,2.4,.08,1.1,{solid:'table'});
+  for (const x of [-1.08,1.08]) for (const z of [-2,-1.1]) B(pale,x,.46,z,.1,.92,.1,{solid:'table'});
+  // Compressed leaves keep the resting point at exactly 1.02.
+  for (let i=0;i<5;i++) B(i%2? M.darkWood():M.paper(),-.75,1.002+i*.004,-1.6,.52,.035,.38,{ry:(i%3-1)*.025}).scale.y=.004/.035;
+  C(M.clothWhite(),.93,1.067,-1.93,.067,.067,.29).rotation.z=Math.PI/2;
+  C(M.pillow(),1,1.022,-1.36,.135,.106,.044);
+  for (const x of[1.92,3.68]) for (const z of [-2.94,-2.26]) B(M.darkWood(),x,.43,z,.09,.86,.09,{solid:'table'});
+  B(blanketMat(3),2.8,.88,-2.6,2,.13,.89,{solid:'table'});
+B(M.clothWhite(),2.8,.81,-2.6,1.73,.3,.93);
+  const cabX=-7.38;
+  for (const z of [-2.96,-1.04]) B(pale,cabX,1.48,z,.68,2.96,.09,{solid:'cabinet'});
+  for (let s=0;s<3;s++) {
+    const y=.58+s*.82;
+    B(pale,cabX,y,-2,.68,.08,1.84,{solid:'cabinet'});
+    for (let j=0;j<(s===2?2:3);j++) {
+    const z=-2.67+j*.47, idx=(s+j)%3;
+      const glass=lam('stGlassJar'+idx,()=>({color:['#799790','#8a9fad','#90907c'][idx]}));
+      C(glass,cabX,y+.21,z,.12,.115,.34).castShadow=false;
+      C(M.iron(),cabX,y+.4,z,.125,.125,.04).castShadow=false;
+    }
+  }
+  for (const s of [0,1]) {
+    const y=.62+.82*s, glass=lam('stGlassBottle',()=>({color:'#587775'}));
+   C(glass,cabX,y+.17,-1.24,.084,.1,.34).castShadow=false;
+    C(glass,cabX,y+.395,-1.24,.038,.043,.11).castShadow=false;
+  }
+ B(pale,-1.64,.45,-.83,.43,.08,.4,{solid:'stool'});
+  for (const x of [-1.8,-1.48]) for (const z of [-.98,-.68])B(pale,x,.205,z,.055,.41,.055);
+  B(M.iron(),1.47,2.42,-3.69,.12,.09,.4,quiet);
+  for (const y of [2.14,2.48]) B(M.iron(),1.47,y,-3.49,.24,.06,.23,quiet);
+  for (const dx of [-.095,.095]) B(M.brass(),1.47+dx,2.31,-3.4,.02,.3,.02,quiet);
+  const light=new THREE.MeshBasicMaterial({color:new THREE.Color(1.8,1.42,.8)});
+  C(light,1.47,2.31,-3.49,.072,.077,.27).castShadow=false; lampMats.push(light);
+};
+
+const buildBindery = (parent: THREE.Group, lampMats:THREE.MeshBasicMaterial[]) => {
+ const [ox,,oz]=SET_O.bindery;
+  const L =(x:number,y:number,z:number):V3=>[ox+x,y,oz+z];
+  const B=(m:THREE.Material,x:number,y:number,z:number,w:number,h:number,d:number,o:BoxOpts={})=>box(parent,m,...L(x,y,z),w,h,d,o);
+  const C=(m:THREE.Material,x:number,y:number,z:number,a:number,b:number,h:number)=>cyl(parent,m,...L(x,y,z),a,b,h);
+  const wood=M.midWood(),dark=M.darkWood(), quiet={shadow:false};
+  floor(parent,M.floorWood(),ox,oz,14,11);
+B(M.wallPlaster(),0,2.2,-4,14,4.4,.2,{solid:'wall'});
+  for(const x of[-6.9,6.9])B(M.wallPlaster(),x,2.2,.8,.2,4.4,9.4,{solid:'wall'});
+  // Open-front receiving well: the full-height copies sit flush with the worktopmark.
+  B(wood,-.39,1.06,-1.2,1.22,.07,.9,{solid:'table'});
+ B(wood,.87,1.06,-1.2,.66,.07,.9,{solid:'table'});
+  B(wood,.38,1.06,-1.53,.32,.07,.24,{solid:'table'});
+  B(dark,.38,.838,-1.17,.36,.04,.84,{solid:'table'});
+  for(const x of[-.91,1.11]) for(const z of [-1.56,-.84]) B(dark,x,.5125,z,.09,1.025,.09,{solid:'table'});
+  for(let i=0;i<5;i++) {
+    const book=buildBook();book.position.set(...L(.38,.8805+.048*i,-1.2)); book.rotation.y=(i%3-1)*.021; parent.add(book);
+  }
+  for(let i=0;i<4;i++)B(M.paper(),-.51,1.097+i*.004,-1.15,.43,.004,.32,{ry:.035*i-.07});
+  C(M.iron(),-.83,1.175,-1.42,.08,.096,.16);
+  C(dark,-.83,1.258,-1.42,.065,.065,.006);
+  B(dark,1.9,.49,-2.4,1.27,.98,.77,{solid:'table'});
+  B(wood,1.9,1.04,-2.4,1.4,.12,.84,{solid:'table'});
+  for(const x of [1.34,2.46]) B(wood,x,1.65,-2.4,.14,1.1,.22,{solid:'press'});
+  B(dark,1.9,2.24,-2.4,1.35,.16,.28,{solid:'press'});
+  B(wood,1.9,1.46,-2.4,.92,.13,.65,{solid:'press'});
+  C(M.iron(),1.9,1.985,-2.4,.055,.055,.92);
+  for(let i=0;i<9;i++) C(M.iron(),1.9,1.56+.064*i,-2.4,.07,.056,.03);
+  C(M.brass(),1.9,2.425,-2.4,.03,.03,.66).rotation.z=Math.PI/2;
+  for(let s=0;s<2;s++){
+    const y=1.38+s*.72;
+   B(wood,-.44,y,-3.63,3.2,.08,.52,quiet);
+   let x=-1.91;
+    for(let i=0;i<32;i++) {
+    const w=.052+.009*((i+2*s)%5),h=.31+.034*((3*i+s)%6);
+      B([M.bookCover(),M.paper(),dark][(i+s)%3],x+w/2,y+.04+h/2,-3.57,w,h,.28,quiet);x+=w+.012;
+    }
+  }
+  B(wood,-.35,.45,.22,.42,.08,.4,{solid:'stool'});
+  for(const dx of [-.15,.15]) for(const dz of [-.15,.15]) B(dark,-.35+dx,.205,.22+dz,.056,.41,.056);
+C(dark,.1,3.76,-1.2,.013,.013,1.28).castShadow=false;
+  C(M.brass(),.1,3.03,-1.2,.064,.225,.18).castShadow=false;
+  const light=new THREE.MeshBasicMaterial({color:new THREE.Color(1.95,1.49,.71)});
+  C(light,.1,2.87,-1.2,.068,.055,.16).castShadow=false; lampMats.push(light);
+};
+
+const addRoofSilhouettes = (parent: THREE.Group) =>{
+  const [ox,,oz]=SET_O.ward;
+  const L =(x:number,y:number,z:number):V3=>[ox+x,y,oz+z];
+  const slate=lam('stRoof',()=>({color:'#46536b'})), o={shadow:false};
+  for(const x of [-7,7]) {
+    for(const sign of [-1,1]) box(parent,slate,...L(x+sign*.38,1.99,-6.9),.88,.09,.026,o).rotation.z=-sign*.5;
+  box(parent,slate,...L(x+.48,2.08,-6.922),.13,.39,.015,o);
+  box(parent,slate,...L(x-.34,2.04,-6.873),.16,.17,.018,o);
+  }
+};
+
+const addRoomBodyBump = (parent: THREE.Group) =>{
+  const [ox,,oz]=SET_O.room;
+  const L =(x:number,y:number,z:number):V3=>[ox+x,y,oz+z];
+  const cloth=lam('stRoomBlanket',()=>({color:'#5d6472'}));
+  for(const [r,x,y,sx,sy,sz] of [[.5,-.3,.60,1.85,.34,.82],[.3,-.75,.63,1.1,.4,.9]]) {
+    const mound=new THREE.Mesh(new THREE.SphereGeometry(r,32,20),cloth);
+ mound.position.set(...L(x,y,-1.9)); mound.scale.set(sx,sy,sz); mound.castShadow=true; mound.receiveShadow=true; parent.add(mound);
+  }
 };

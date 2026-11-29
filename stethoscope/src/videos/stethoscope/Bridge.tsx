@@ -18,74 +18,8 @@ import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "./grade";
 import { Kit } from "./build";
-import { TOTAL, FLASH_AT, BLACK_AT, BLACK_FULL, SHOTS, layersAt, dofAt, zoomBlurAt, B, FLASHBACK, GOLD_FROM, blackoutAt } from "./story";
+import { TOTAL, FLASH_AT, BLACK_AT, BLACK_FULL, SHOTS, layersAt, dofAt, zoomBlurAt, FLASHBACK, GOLD_FROM, blackoutAt } from "./story";
 
-/** the day cards: an ornate card pops in with the time of day ("MALAM", "SEBULAN KEMUDIAN"), readable on a phone */
-const DAYS: { f0: number; f1: number; top: string; sub?: string; night: boolean; low?: boolean; pad?: string }[] = [
-  { f0: 2, f1: B(1, "men") + 4, top: "1868", night: true, low: true },
-  { f0: B(4, "Out") + 2, f1: B(4, "line") + 4, top: "PITTSBURGH", night: false, pad: "8%" },
-  { f0: B(6, "He") + 2, f1: B(6, "Vanderbilt") + 6, top: "NEW YORK", night: false, pad: "6%" },
-  { f0: B(9, "One") + 2, f1: B(9, "test") + 8, top: "SEPTEMBER", sub: "1868", night: false, pad: "6%" },
-  { f0: B(18, "Four") + 2, f1: B(18, "flips") + 2, top: "1872", night: false, pad: "8%" },
-];
-/** the clock card of the heist night: a clock face and the time in big type */
-const TIMES: { f0: number; f1: number; h: number; m: number; label: string }[] = [];
-const TimeCard: React.FC<{ f: number }> = ({ f }) => {
-  const c = TIMES.find((x) => f >= x.f0 && f < x.f1);
-  if (!c) return null;
-  const a = f - c.f0, b = c.f1 - f;
-  const pop = a < 8 ? 1 + 0.12 * Math.sin((a / 8) * Math.PI) - (1 - a / 8) * 0.5 : 1, out = b < 6 ? b / 6 : 1;
-  const am = (c.m / 60) * 360, ah = ((c.h % 12) / 12) * 360 + c.m * 0.5;
-  const hand = (deg: number, len: number, w: number) => (
-    <div style={{ position: "absolute", left: 120 - w / 2, top: 120 - len, width: w, height: len, background: "#1e1620", borderRadius: w,
-      transformOrigin: `${w / 2}px ${len}px`, transform: `rotate(${deg}deg)` }} />);
-  return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: "96%" }}>{/* over the facade, below the clock */}
-      <div style={{ transform: `scale(${pop * out}) rotate(${2 - 2 * Math.sin(a / 12)}deg)`, opacity: out, display: "flex", alignItems: "center", gap: 30,
-        padding: "26px 40px 26px 30px", borderRadius: 30, border: "10px solid #c9a24e",
-        background: "radial-gradient(ellipse at 40% 35%, #2c3a6e 0%, #18204a 75%, #10152f 100%)", boxShadow: "0 18px 40px rgba(0,0,0,0.55), inset 0 0 0 6px #18204a, inset 0 0 0 10px #c9a24e" }}>
-        <div style={{ position: "relative", width: 240, height: 240, borderRadius: 120, background: "radial-gradient(circle, #fffaf0 0%, #f3e6c8 80%)", border: "12px solid #c9a24e", boxSizing: "border-box" }}>
-          {Array.from({ length: 12 }, (_, k) => <div key={k} style={{ position: "absolute", left: 114, top: 8, width: 12, height: k % 3 ? 14 : 24, background: "#1e1620",
-            transformOrigin: "6px 112px", transform: `rotate(${k * 30}deg)` }} />)}
-          {hand(ah, 62, 16)}{hand(am, 92, 10)}
-          <div style={{ position: "absolute", left: 104, top: 104, width: 32, height: 32, borderRadius: 16, background: "#a82a36" }} />
-        </div>
-        <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 900, fontSize: 104, color: "#f2d27a", letterSpacing: 2,
-          textShadow: "0 0 18px rgba(242,210,122,0.5), 0 4px 0 #0a0d20" }}>{c.label}</div>
-      </div>
-    </AbsoluteFill>
-  );
-};
-const DayCard: React.FC<{ f: number }> = ({ f }) => {
-  const d = DAYS.find((x) => f >= x.f0 && f < x.f1);
-  if (!d) return null;
-  const a = f - d.f0, b = d.f1 - f;
-  const pop = a < 9 ? 1 + 0.12 * Math.sin((a / 9) * Math.PI) - (1 - a / 9) * 0.5 : 1;
-  const out = b < 7 ? b / 7 : 1;
-  const ink = d.night ? "#f2d27a" : "#2a1d28", paper = d.night
-    ? "radial-gradient(ellipse at 50% 35%, #2c3a6e 0%, #18204a 70%, #10152f 100%)"
-    : "radial-gradient(ellipse at 50% 35%, #fffaf0 0%, #f3e6c8 70%, #e2cfa4 100%)";
-  const orn = d.night ? "#c9a24e" : "#a8782e";
-  return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: d.pad ?? (d.low ? "118%" : "15%") }}>
-      <div style={{ transform: `scale(${pop * out}) rotate(${-3 + 2 * Math.sin(a / 14)}deg)`, opacity: out, width: 780, padding: "46px 30px 52px",
-        background: paper, borderRadius: 26, border: `10px solid ${orn}`, boxShadow: "0 18px 40px rgba(0,0,0,0.55), inset 0 0 0 6px rgba(0,0,0,0.12), inset 0 0 0 16px " + (d.night ? "#18204a" : "#f3e6c8") + ", inset 0 0 0 20px " + orn,
-        textAlign: "center", fontFamily: "Georgia, 'Times New Roman', serif", position: "relative",
-        backgroundImage: `${paper}, repeating-linear-gradient(45deg, rgba(0,0,0,0.035) 0 3px, rgba(255,255,255,0.03) 3px 7px)` }}>
-        {[[18, 18], [18, 1], [1, 18], [1, 1]].map(([t, l], i) => (
-          <div key={i} style={{ position: "absolute", width: 26, height: 26, background: orn, transform: "rotate(45deg)",
-            top: t === 18 ? 18 : undefined, bottom: t === 1 ? 18 : undefined, left: l === 18 ? 18 : undefined, right: l === 1 ? 18 : undefined }} />
-        ))}
-        <div style={{ fontSize: 30, letterSpacing: 14, color: orn, fontWeight: 700 }}>{d.night ? "\u2605 \u263E \u2605" : "\u2766 \u2766 \u2766"}</div>
-        <div style={{ fontSize: d.top.length > 8 ? 96 : d.top.length > 6 ? 116 : 150, fontWeight: 900, letterSpacing: 6, color: ink, lineHeight: 1.05, marginTop: 10,
-          textShadow: d.night ? "0 0 18px rgba(242,210,122,0.55), 0 4px 0 #0a0d20" : "0 4px 0 rgba(255,255,255,0.8)" }}>{d.top}</div>
-        {d.sub && <div style={{ fontSize: d.sub.length > 6 ? 70 : 96, fontWeight: 900, letterSpacing: d.sub.length > 6 ? 14 : 26, color: d.night ? "#ffffff" : "#a82a36", marginTop: 4,
-          textShadow: d.night ? "0 0 16px rgba(160,190,255,0.7)" : "0 4px 0 rgba(255,255,255,0.8)" }}>{d.sub}</div>}
-        <div style={{ height: 8, margin: "26px 90px 0", background: `linear-gradient(90deg, transparent, ${orn}, transparent)` }} />
-      </div>
-    </AbsoluteFill>
-  );
-};
 import { Effect } from "postprocessing";
 import { Uniform } from "three";
 
@@ -232,8 +166,6 @@ export const BridgeShort: React.FC = () => {
       <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 62% at 50% 48%, rgba(0,0,0,0) 55%, rgba(18,10,28,0.32) 100%)" }} />
       {flash > 0 && <AbsoluteFill style={{ background: "#ffffff", opacity: flash }} />}
       {blackoutAt(f) > 0 && <AbsoluteFill style={{ background: "#000000", opacity: blackoutAt(f) }} />}
-      <DayCard f={f} />
-      <TimeCard f={f} />
       {f >= BLACK_AT && <AbsoluteFill style={{ background: "#000000", opacity: Math.min(1, (f - BLACK_AT + 1) / (BLACK_FULL - BLACK_AT)) }} />}
     </AbsoluteFill>
   );

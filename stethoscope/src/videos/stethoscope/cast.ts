@@ -640,3 +640,131 @@ export const poseCoughWeak = (out: Stage, cam: CamInfo, t:number, f:number, who:
     puff(out, t, t - n / FPS, [pl.x + 0.1 * cam.right.x, pl.y + 0.37, pl.z + 0.1 * cam.right.z], 0.22);
   }
 };
+
+// ---------------- stage(): the 15 shots of STORYBOARD-V2 (Astra task 2b; cases 9-15 land at the marker) ----------------
+export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
+  const out:Stage = { places: [], fx: [] };
+  const s = SHOTS[id- 1], f = Math.round(t * FPS);
+ LNAME= s.light;
+  findSun(cam, SUN);
+ const atB = (beat: number, word: string, k =1) => B(beat,word, k) - LEADF;
+  void atB;
+
+  const bedPatient = (i: number, still: boolean) =>
+    stand(out,cam, t, patWho(i), [BED_X[i], 0.62, BED_Z -0.05], { mode: "sit", still });
+  const wardDoctor = (i: number) =>
+    stand(out, cam, t, docWho(i), bedsideAt(BED_X[i]),{ still: true });
+
+ switch (id) {
+    case SH.roll: {
+     poseRollPaper(out, cam, t,f, C.laennec, LAENNEC_BEDSIDE);
+     stand(out, cam, t, C.patient, PATIENT_POS, {
+      mode: "sit", ...exprMorph(f, [[0, "neutral"], [CHEST1, "relief", 20]])
+     });
+      bedPatient(0, true);
+      bedPatient(4, true);
+    wardDoctor(3);
+     break;
+    }
+    case SH.paris: {
+      for (let i = 0; i < BED_X.length; i++) {
+      if (i ===2) stand(out, cam, t, C.patient, PATIENT_POS, { mode: "sit", still: true });
+       else bedPatient(i,true);
+      }
+     wardDoctor(1);
+     wardDoctor(3);
+    stand(out, cam, t, C.laennec, LAENNEC_BEDSIDE, { still:true });
+     walk(out,cam, t,orderlyWho, [-5.6, 0, -1.1], [5.6, 0, -1.1], s.a / FPS, s.b /FPS);
+    const u = clamp01((f - s.a) /(s.b- s.a));
+     const x = -5.6 + 11.2 * u;
+    out.fx.push({ key:"linen",cw: 240,ch: 160,draw: fxLinen, x,y: 1.05, z: -1.02, w: 0.42, h: 0.28 });
+     break;
+    }
+    case SH.ears:{
+    poseEarToChest(out, cam, t, f, docWho(1), bedsideAt(BED_X[1]), EAR1, false);
+    poseEarToChest(out, cam, t, f, docWho(3), bedsideAt(BED_X[3]), s.a + 10, false, [[0,"thinking"]]);
+      bedPatient(1, false);
+      bedPatient(3, false);
+      bedPatient(0, true);
+      break;
+    }
+    case SH.patient: {
+     stand(out, cam, t, C.patient, PATIENT_POS, {
+      mode: "sit", arm: "chest", armK: hit(f - PRESS), armRaw: true,
+       ...exprMorph(f, [[0, "tired"], [PRESS, "pained", 12]])
+      });
+      break;
+    }
+    case SH.refused:{
+    poseEarToChest(out, cam, t, f, C.laennec, LAENNEC_BEDSIDE, CHECK, true);
+     stand(out, cam, t, C.patient, PATIENT_POS, {
+        mode: "sit",look: 0.35, ...exprMorph(f, [[0, "neutral"], [CHECK, "worried", 16]])
+      });
+     break;
+    }
+    case SH.memory:{
+    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A);
+    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B);
+     break;
+    }
+    case SH.sound: {
+     poseRipple(out, cam,t, f);
+    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A);
+    poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B);
+     break;
+    }
+    case SH.proof: {
+    poseHeartbeatTap(out, cam, t,f, C.laennec, LAENNEC_BEDSIDE);
+     stand(out, cam, t, C.patient, PATIENT_POS, {
+      mode: "sit", ...exprMorph(f, [[0, "neutral"],[JOY, "relief", 24]])
+      });
+    break;
+    }
+  case SH.pocket: {
+  poseUnscrewPocket(out, cam,t, f, C.laennec, BENCH_DOCTOR);
+} break;
+
+case SH.compare: {
+ poseMatchFinding(out, cam, t,f, C.laennec, DISSECT_DOCTOR);
+} break;
+
+case SH.book:{
+ poseBinderPlace(out, cam, t, f,binderWho, BINDER_POS);
+} break;
+
+case SH.spread: {
+ for (let i = 1; i <= 3; i++) {
+   const start =SPREAD + 24 *(i -1);
+   poseAuscultate(out, cam, t, f,docWho(i), bedsideAt(BED_X[i]), 1,
+     [[start, "neutral"], [start + 30, "content"]], start);
+   if (i < 3) {
+      stand(out,cam, t, patWho(i),[BED_X[i], 0.62, BED_Z - 0.05],
+       { mode: "sit", still: true });
+   }
+  }
+  poseCoughWeak(out, cam, t, f, patWho(3), [BED_X[3],0.62, BED_Z - 0.05]);
+} break;
+
+case SH.deathbed:{
+ poseDeathbedListen(out, cam, t, f, C.nephew, NEPHEW_POS, C.laennecOld, ROOM_BED);
+} break;
+
+case SH.heard: {
+  profile(out,cam, t, C.nephew,NEPHEW_POS, -1,0,{
+    scale: 0.8,
+   reach: 1,
+   ...exprMorph(f, [[0, "content"], [GAZE, "gloom", 18]])
+ });
+} break;
+
+case SH.legacy:{
+ stand(out,cam, t,C.nephew,NEPHEW_POS, {
+    arm: "reach",
+ armK: 1- hit(f - LOWER,18, 0.05, 10),
+    armRaw: true,
+    ...exprMorph(f, [[0,"gloom"], [LOWER, "sad", 20]])
+  });
+} break;
+  }
+  return out;
+};
