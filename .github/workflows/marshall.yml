@@ -1,0 +1,219 @@
+# Marshall — fleet render (Remotion)
+#
+# ALL rendering for the Marshall short runs here, never on the local
+# device. The job spec lives in marshall/fleet/job.json and is committed
+# with the project push, so a push IS the dispatch:
+#   mode "stills" -> the listed frames of `comp` are split across up to 20
+#                    parallel matrix jobs (one artifact per chunk)
+#   mode "frames" -> the range is split across up to 20 matrix jobs,
+#                    each rendering PNG frames at `scale`
+#   mode "draft"  -> same as frames (scale 0.5); frames return as artifacts
+#                    and are assembled + mixed with audio locally.
+#   frames/draft with `ranges` + `splits` -> re-dispatch of ONLY the listed
+#                    disjoint ranges (union verified in-plan, loud failure
+#                    on mismatch). Used to re-render missing ranges of a
+#                    partial run -- never the whole film.
+# Frames/stills come back as artifacts; nothing is finalized on the fleet.
+#
+# workflow_dispatch accepts an optional `spec_json` input containing a full
+# job spec object; when given, it replaces marshall/fleet/job.json for
+# that run only. Push runs always use the committed job.json.
+
+name: Marshall — fleet render
+
+on:
+  push:
+    paths:
+      - 'marshall/**'
+      - '.github/workflows/marshall.yml'
+  workflow_dispatch:
+    inputs:
+      spec_json:
+        description: "Optional full job spec JSON (replaces fleet/job.json for this run only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marshall-fleet
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.spec.outputs.mode }}
+      comp: ${{ steps.spec.outputs.comp }}
+      entry: ${{ steps.spec.outputs.entry }}
+      frames: ${{ steps.spec.outputs.frames }}
+      scale: ${{ steps.spec.outputs.scale }}
+      chunks: ${{ steps.spec.outputs.chunks }}
+      still_chunks: ${{ steps.spec.outputs.still_chunks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: spec
+        env:
+          SPEC_JSON: ${{ inputs.spec_json }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          raw = os.environ.get('SPEC_JSON', '').strip()
+          spec = json.loads(raw) if raw else json.load(open('marshall/fleet/job.json'))
+          mode = spec.get('mode', 'stills')
+          out = {
+              'mode': mode,
+              'comp': spec.get('comp', 'MarshallShort'),
+              'entry': spec.get('entry', ''),
+              'frames': spec.get('frames', '0'),
+              'scale': str(spec.get('scale', '1')),
+          }
+          chunks = []
+          if mode in ('frames', 'draft') and spec.get('ranges'):
+              # Re-dispatch mode: an explicit allowlist of disjoint ranges,
+              # each split into `splits["a-b"]` sub-chunks (default 2).
+              # The union of chunks must equal the union of ranges exactly;
+              # the plan fails loudly otherwise.
+              splits = spec.get('splits', {})
+              total = 0
+              idx = 0
+              for r in spec['ranges']:
+                  start, end = map(int, r.split('-'))
+                  length = end - start + 1
+                  k = int(splits.get(r, 2))
+                  if k < 1 or k > length:
+                      raise SystemExit(f"invalid split {k} for range {r}")
+                  base, rem = length // k, length % k
+                  cur = start
+                  for j in range(k):
+                      size = base + (1 if j < rem else 0)
+                      chunks.append({'index': idx, 'start': cur, 'end': cur + size - 1})
+                      idx += 1
+                      cur += size
+                  total += length
+              covered = sum(c['end'] - c['start'] + 1 for c in chunks)
+              if covered != total:
+                  raise SystemExit(f"ranges chunking mismatch: covered {covered} != {total}")
+              print(f"{total} frames in {len(spec['ranges'])} ranges -> {len(chunks)} chunks")
+          elif mode in ('frames', 'draft'):
+              start, end = map(int, spec.get('range', '0-29').split('-'))
+              n = min(int(spec.get('max_chunks', '20')), end - start + 1)
+              total = end - start + 1
+              base, rem = total // n, total % n
+              cur = start
+              for i in range(n):
+                  size = base + (1 if i < rem else 0)
+                  chunks.append({'index': i, 'start': cur, 'end': cur + size - 1})
+                  cur += size
+              print(f"{total} frames -> {n} chunks")
+          out['chunks'] = json.dumps(chunks)
+          still_chunks = []
+          if mode == 'stills':
+              frame_list = [int(x) for x in str(spec.get('frames', '0')).split(',') if x.strip() != '']
+              if not frame_list:
+                  raise ValueError('stills mode requires a non-empty frames list')
+              n = max(1, min(int(spec.get('max_chunks', '20')), len(frame_list)))
+              base, rem = divmod(len(frame_list), n)
+              cur = 0
+              for i in range(n):
+                  size = base + (1 if i < rem else 0)
+                  part = frame_list[cur:cur + size]
+                  cur += size
+                  still_chunks.append({
+                      'index': i,
+                      'first': part[0],
+                      'frames': ','.join(str(x) for x in part),
+                  })
+              print(f"{len(frame_list)} stills -> {len(still_chunks)} chunks")
+          out['still_chunks'] = json.dumps(still_chunks)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              for k, v in out.items():
+                  f.write(f"{k}={v}\n")
+          print(out)
+          PY
+
+  stills:
+    needs: plan
+    if: needs.plan.outputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        still_chunk: ${{ fromJSON(needs.plan.outputs.still_chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: marshall/package-lock.json
+      - name: Install dependencies
+        working-directory: marshall
+        run: npm ci --no-audit --no-fund
+      - name: Ensure Remotion headless browser
+        working-directory: marshall
+        run: npx remotion browser ensure
+      - name: Render stills chunk ${{ matrix.still_chunk.index }} (${{ needs.plan.outputs.comp }} @ ${{ matrix.still_chunk.frames }})
+        working-directory: marshall
+        env:
+          REMOTION_GL: swangle
+          REMOTION_TMP: ${{ github.workspace }}/.rtmp
+          COMP: ${{ needs.plan.outputs.comp }}
+          BRIDGE_ENTRY: ${{ needs.plan.outputs.entry }}
+          FRAMES: ${{ matrix.still_chunk.frames }}
+          STILLS_DIR: stills-out
+        run: node scripts/bridge-stills.mjs
+      - name: Upload stills chunk ${{ matrix.still_chunk.index }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ needs.plan.outputs.comp }}-f${{ matrix.still_chunk.first }}
+          path: marshall/stills-out
+          retention-days: 7
+          if-no-files-found: warn
+
+  frames:
+    needs: plan
+    if: needs.plan.outputs.mode == 'frames' || needs.plan.outputs.mode == 'draft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: marshall/package-lock.json
+      - name: Install dependencies
+        working-directory: marshall
+        run: npm ci --no-audit --no-fund
+      - name: Ensure Remotion headless browser
+        working-directory: marshall
+        run: npx remotion browser ensure
+      - name: Render chunk ${{ matrix.chunk.index }} (frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }})
+        working-directory: marshall
+        env:
+          REMOTION_GL: swangle
+          REMOTION_TMP: ${{ github.workspace }}/.rtmp
+          COMP: ${{ needs.plan.outputs.comp }}
+          BRIDGE_ENTRY: ${{ needs.plan.outputs.entry }}
+          RANGE: ${{ matrix.chunk.start }}-${{ matrix.chunk.end }}
+          SCALE: ${{ needs.plan.outputs.scale }}
+          OUT: frames-out
+        run: node scripts/fleet_frames.mjs
+      - name: Upload frames ${{ matrix.chunk.index }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.index }}
+          path: marshall/frames-out
+          retention-days: 7
