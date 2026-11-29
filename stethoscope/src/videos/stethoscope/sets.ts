@@ -166,6 +166,7 @@ const buildWard = (parent: THREE.Group, lampMats: THREE.MeshBasicMaterial[]) => 
   box(parent, M.wallPlaster(), ...L(14.85, 2.6, 0), 0.3, 5.2, 19, { solid: "wall" });
   // ceiling beams
   for (let i = -3; i <= 3; i++) box(parent, M.darkWood(), ...L(i * 4, 4.72, -1), 0.28, 0.3, 15.4, { shadow: false });
+  box(parent, M.wallPlaster(), ...L(0, 4.98, -1), 30, 0.18, 15.4, { shadow: false });
   // three tall windows on the back wall: bright planes + frames + muntins
   const winGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 2.05, 1.65) });
   for (const wx of [-7, 0, 7]) {

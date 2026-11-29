@@ -25,10 +25,10 @@ export const NEPHEW: Outfit = {
   jacket: "#39404e", pants: "#26242c", boots: "#17130f", hat: "hair", hair: "#1c110a", hairTop: 0.36,
   buttons: "#c9a24e", skin: SKINS[1],
 };
-/** ward doctors, variants by index: dark coats, one tophat, one pair of glasses */
+/** ward doctors, variants by index: dark coats, one pair of glasses */
 export const doctor = (v: number): Outfit => ({
   jacket: ["#2e2a30", "#38302a", "#2a3038", "#33262a"][v % 4], pants: "#24222a", boots: "#14100c",
-  hat: v === 1 ? "tophat" : "hair", hair: ["#2a1a10", "#574434", "#8a8070", "#1e130c"][v % 4], hairTop: 0.36,
+  hat: "hair", hair: ["#2a1a10", "#574434", "#8a8070", "#1e130c"][v % 4], hairTop: 0.36,
   cap: "#221e26", moustache: v % 2 ? "#3a2a20" : undefined, glasses: v === 3, build: v % 3 === 2 ? "stout" : "adult",
   buttons: "#c9a24e", skin: SKINS[(v * 3 + 1) % 4],
 });

@@ -572,6 +572,10 @@ export const poseRollPaper = (out: Stage, cam: CamInfo, t:number, f:number, who:
   out.fx.push({key: `paper|${k}`, cw: 300, ch: 300, draw: p => paperInsert(p,k),
     x:pl.x+ 0.05 * dx/ d, y: pl.y+ 1.22, z: pl.z + 0.05 *dz / d, w: 0.34, h: 0.34 });
 };
+export const poseEarListen = (out: Stage, cam: CamInfo, t: number, f: number, who: Who, at: V3, leanK: number, exprSeq: FaceKeys) => {
+  profile(out, cam, t, who, at, 1, 0, { reach: 0.85 * leanK, squash: 0.38 * leanK, ...exprMorph(f, exprSeq) });
+  lastPlace(out).roll = (lastPlace(out).roll ?? 0) - 0.04 * leanK;
+};
 export const poseEarToChest = (out: Stage, cam: CamInfo, t:number, f:number,who: Who, at: V3,fLean: number, refused: boolean,
   exprSeq: FaceKeys = refused ? [[0,"neutral"], [CHECK, "sheepish"]] : [[0, "thinking"]]) => {
   // Stretch the checked gesture's clock andsuppress the overshoot: a pause, not a flinch.
@@ -681,8 +685,9 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
      break;
     }
     case SH.ears:{
-    poseEarToChest(out, cam, t, f, docWho(1), bedsideAt(BED_X[1]), EAR1, false);
-    poseEarToChest(out, cam, t, f, docWho(3), bedsideAt(BED_X[3]), s.a + 10, false, [[0,"thinking"]]);
+      const leanKnear = clamp01(hit(f - EAR1, 14, 0));
+      poseEarListen(out, cam, t, f, docWho(1), [BED_X[1] - 0.5, 0, BED_Z + 0.58], leanKnear, [[0, "thinking"]]);
+      poseEarListen(out, cam, t, f, docWho(3), [BED_X[3] - 0.5, 0, BED_Z + 0.58], 1, [[0, "thinking"]]);
       bedPatient(1, false);
       bedPatient(3, false);
       bedPatient(0, true);
@@ -709,7 +714,7 @@ export const stage = (id: number, t: number, cam: CamInfo): Stage =>{
     }
     case SH.sound: {
      poseRipple(out, cam,t, f);
-    posePinScratch(out,cam, t, f, kidWho(0), CHILD_A, 0.83, -0.55);
+    posePinScratch(out,cam, t, f, kidWho(0), [CHILD_A[0] + 0.30, 0, CHILD_A[2] + 0.46], 0.83, -0.55);
     poseBeamListen(out,cam, t, f, kidWho(1), CHILD_B, -0.83, 0.55);
      break;
     }
