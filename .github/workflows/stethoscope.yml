@@ -171,3 +171,38 @@ jobs:
           name: frames-${{ matrix.chunk.index }}
           path: stethoscope/frames-out
           retention-days: 7
+
+  fxgate:
+    needs: plan
+    if: needs.plan.outputs.mode == 'fxgate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: stethoscope/package-lock.json
+      - name: Install dependencies
+        working-directory: stethoscope
+        run: npm ci --no-audit --no-fund
+      - name: Install Python image libs (fx_diff)
+        run: python3 -m pip install --quiet pillow numpy
+      - name: Ensure Remotion headless browser
+        working-directory: stethoscope
+        run: npx remotion browser ensure
+      - name: Run FX gate (A/B effect proof)
+        working-directory: stethoscope
+        env:
+          REMOTION_GL: swangle
+          REMOTION_TMP: ${{ github.workspace }}/.rtmp
+          BRIDGE_ENTRY: ${{ needs.plan.outputs.entry }}
+        run: node scripts/fx_gate.mjs ${{ needs.plan.outputs.comp }} fxgate-out --frames 330,1003
+      - name: Upload FX gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fx-gate-report
+          path: stethoscope/fxgate-out
+          retention-days: 7
