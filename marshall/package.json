@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/postprocessing": "3.0.4",
+    "@remotion/cli": "^4.0.0",
+    "@remotion/three": "^4.0.0",
+    "postprocessing": "6.36.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0",
+    "three": "0.170.0"
+  },
+  "description": "Cartoon 3D story short \u2014 Barry Marshall and the bacteria drink (rail template, ink-painted look).",
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.170.0",
+    "typescript": "^5.6.3"
+  },
+  "name": "marshall-short",
+  "private": true,
+  "scripts": {
+    "render-draft": "node scripts/render_draft.mjs",
+    "render-final": "node scripts/render_final.mjs",
+    "start": "remotion studio"
+  },
+  "version": "1.0.0"
+}
