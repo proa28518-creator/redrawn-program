@@ -18,13 +18,14 @@ fs.mkdirSync(tmpDir, { recursive: true });
 process.env.TMPDIR = tmpDir;
 
 const browserExecutable = await getExecutablePath();
+const chromiumOptions = { gl: process.env.REMOTION_GL || "swangle" };
 const serveUrl = await bundle({ entryPoint: path.resolve(entryRel) });
 const inputProps = { mode: "full", variant: "main" };
-const comp = await selectComposition({ serveUrl, id: compId, inputProps, browserExecutable });
+const comp = await selectComposition({ serveUrl, id: compId, inputProps, browserExecutable, chromiumOptions });
 const t0 = Date.now();
 for (let f = a; f <= b; f++) {
   const output = path.join(outDir, `f${String(f).padStart(5, "0")}.png`);
-  await renderStill({ composition: comp, serveUrl, frame: f, output, inputProps, browserExecutable, scale, overwrite: true });
+  await renderStill({ composition: comp, serveUrl, frame: f, output, inputProps, browserExecutable, chromiumOptions, scale, overwrite: true });
   if ((f - a) % 20 === 0) console.log(`frame ${f} (${(((Date.now() - t0) / 1000)).toFixed(0)}s)`);
 }
 console.log(`DONE ${compId} frames ${a}-${b} scale ${scale} in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${outDir}`);

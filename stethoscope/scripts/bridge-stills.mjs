@@ -7,7 +7,13 @@ if (process.env.REMOTION_TMP) { fs.mkdirSync(process.env.REMOTION_TMP, { recursi
 import { bundle } from "@remotion/bundler";
 import { renderStill, selectComposition } from "@remotion/renderer";
 import path from "node:path";
-const [prefix, frames, scale = "0.5"] = process.argv.slice(2);
+// CLI args win; the fleet workflow passes everything as env instead
+// (COMP / BRIDGE_ENTRY / FRAMES / STILLS_DIR [/ SCALE]) with no args.
+const [aPrefix, aFrames, aScale] = process.argv.slice(2);
+const prefix = aPrefix || `${process.env.STILLS_DIR || "stills-out"}/still-`;
+const frames = aFrames || process.env.FRAMES;
+const scale = aScale || process.env.SCALE || "0.5";
+if (!frames) { console.error("bridge-stills: no frames given (CLI arg 2 or FRAMES env)"); process.exit(1); }
 // Chrome to render with: CHROME_PATH if set, else the usual Windows/macOS install, else null (Remotion uses its own browser)
 const CHROME_CANDIDATES = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
